@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# OCR outputs / artefatos
+output/
+archives/
+*.pdf
+*.png
+*.jpg
+*.jpeg
+
+# Ambientes/segredos
+.env
+.env.*
+!.env.example
+
+# Sistemas
+.DS_Store
+Thumbs.db
