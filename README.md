@@ -1,176 +1,183 @@
+# Document Intelligence Pipeline
 
-# OCR Tesseract + Gemini (Baseline)
+Pipeline de portfólio, independente de domínio, para transformar PDFs e imagens em
+OCR auditável, campos estruturados com evidência e recuperação híbrida. O projeto
+prioriza proveniência, retomada, medição e falha explícita — não promessas de qualidade
+sem benchmark.
 
-Pipeline simples e produtivo para extrair texto de PDFs/imagens com **Tesseract OCR** e, opcionalmente, **organizar/estruturar** o conteúdo com um **LLM (Gemini)**.
+> Use apenas documentos públicos, sintéticos ou anonimizados. O dataset incluído é
+> sintético e seus números não representam desempenho em produção.
 
-> **Fluxo geral:** `PDF/Imagem → Tesseract → (opcional) Gemini → texto limpo (.txt) ou JSON de campos (.json)`
+## O problema resolvido
 
----
+OCR isolado não basta: PDFs podem ter texto nativo ou páginas escaneadas, modelos
+podem truncar JSON ou inventar valores, documentos longos excedem contexto, e uma
+resposta sem página/trecho não é auditável. Este pipeline trata cada etapa como um
+provider substituível e só confirma um campo quando tipo e evidência passam por
+validação determinística.
 
-## 📦 Estrutura do projeto
-
-```
-ocr_tesseract_gemini_baseline/
-├─ archives/                 # Exemplos/entradas para teste (ex: 'exempleInput.pdf')
-├─ output/                   # Saídas geradas (texto limpo e/ou JSON)
-└─ main.py                   # CLI principal do pipeline
-```
-
----
-
-## 🚀 Funcionalidades
-
-- **Modo `clean`**: roda OCR (Tesseract) e aplica limpeza/organização básica do texto.
-  - **Saída**: arquivo `NOMEARQUIVO__clean.txt` ao lado do PDF original *e/ou* em `./output/` (dependendo de como você parametrizar o caminho).
-- **Modo `extract`**: roda OCR e envia o texto bruto para o Gemini extrair **campos estruturados** em JSON conforme um **schema** informado.
-  - **Saída**: arquivo `NOMEARQUIVO__fields.json` com os campos extraídos.
-
-> As mensagens do `main.py` também imprimem o resultado no console para inspeção rápida.
-
----
-
-## 🔧 Requisitos
-
-- **Python** 3.9+
-- **Tesseract OCR** instalado
-  - **Windows** (ex.): `C:\Program Files\Tesseract-OCR\tesseract.exe`
-  - Após instalar, teste no terminal: `tesseract --version`
-- (Opcional para `extract`) **Chave de API do Gemini**
-  - Configure a variável de ambiente `GOOGLE_API_KEY` (ou equivalente conforme seu SDK).
-- Bibliotecas Python (exemplo mínimo sugerido):
-  - `pytesseract`, `Pillow`, `pdf2image` (para converter PDFs em imagens quando necessário),
-  - `google-generativeai` (ou SDK que você estiver usando para o Gemini),
-  - `tqdm`/`rich` (opcional, para barras de progresso), `argparse` (nativo), `json` (nativo).
-
-> Se houver um `requirements.txt` próprio, priorize-o. Como este baseline é compacto, as dependências podem variar conforme sua versão do `main.py`.
-
----
-
-## 🕹️ Uso — Linha de Comando
-
-### 1) Texto limpo (modo `clean`)
-
-```bash
-python main.py   --input "C:/Users/SeuUsuario/Documents/ocr/guia.pdf"   --mode clean   --tess-lang por+eng   --tesseract-cmd "C:/Program Files/Tesseract-OCR/tesseract.exe"
+```mermaid
+flowchart LR
+    A[PDF ou imagem] --> B[Validação MIME, tamanho, SHA-256]
+    B --> C{Texto nativo confiável?}
+    C -->|sim| D[Extração nativa por página]
+    C -->|não| E[Render + preprocess + OCR]
+    E --> F[Quality gate, cache, checkpoint]
+    D --> G[Documento com proveniência]
+    F --> G
+    G --> H{RAG habilitado?}
+    H -->|não| I[Lotes limitados]
+    H -->|sim| J[Lexical + semântico + rerank/MMR]
+    J --> I
+    I --> K[LLM schema-first]
+    K --> L[Tipos + evidência + plugins]
+    L --> M[JSON auditável e revisão humana]
 ```
 
-**O que acontece:**  
-- Executa OCR com o `tesseract` usando os idiomas fornecidos.  
-- Faz limpeza/organização do texto em pt-BR.  
-- Salva `guia__clean.txt` (além de imprimir no console).
+## Independência de domínio
 
----
+O package `src/document_intelligence/` não contém regras de matrícula, cartório ou
+empresa. Especializações ficam em:
 
-### 2) Extração estruturada (modo `extract`)
+- `configs/profiles/`: composição e ativação;
+- `schemas/`: contrato JSON Schema versionado;
+- `knowledge_base/<dominio>/`: contexto recuperável;
+- `validators/<dominio>/`: regras determinísticas opcionais.
 
-```bash
-python main.py   --input "C:/Users/SeuUsuario/Documents/ocr/guia.pdf"   --mode extract   --schema '{"nome":"string","data":"date","livro":"string","folha":"string"}'   --tess-lang por+eng   --tesseract-cmd "C:/Program Files/Tesseract-OCR/tesseract.exe"
+Profiles de exemplo: `profile_generic`, `profile_contracts`, `profile_invoices`,
+`profile_certificates`, `profile_legal_documents` e um exemplo isolado de
+identificadores brasileiros. Os arquivos de conhecimento são placeholders, não uma
+alegação de cobertura do domínio.
+
+## Instalação
+
+Requer Python 3.11+ e, para OCR rasterizado, Tesseract com os idiomas configurados.
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -e ".[ocr,gemini,demo,dev]"
+Copy-Item .env.example .env
 ```
 
-**O que acontece:**  
-- Executa OCR com o `tesseract`.  
-- Envia o texto bruto ao **Gemini**, que retorna um **JSON** seguindo o schema fornecido.  
-- Salva `guia__fields.json` (além de imprimir no console).
+Linux/macOS: ative com `source .venv/bin/activate`. Configure `TESSERACT_CMD` quando
+o executável não estiver no `PATH`. Para Gemini, defina `GEMINI_API_KEY`; o projeto usa
+o SDK moderno `google-genai` e `genai.Client`, conforme a
+[documentação oficial](https://googleapis.github.io/python-genai/).
 
-> **Dica:** O `schema` deve ser um JSON válido. Exemplo mínimo: `{"nome":"string","data":"date"}`.
+## Execução
 
----
+OCR auditável sem LLM/RAG:
 
-## 🔑 Configuração da chave Gemini
+```powershell
+document-intelligence process --input examples/synthetic_notice.png --mode ocr
+```
 
-Dependendo do SDK utilizado no `main.py`, as formas mais comuns são:
+Extração com Gemini e RAG híbrido:
 
-- Definir variável de ambiente antes de rodar:
-  ```bash
-  set GOOGLE_API_KEY=seu_token_aqui       # Windows (cmd)
-  $env:GOOGLE_API_KEY="seu_token_aqui"    # Windows (PowerShell)
-  export GOOGLE_API_KEY=seu_token_aqui     # Linux/macOS
-  ```
+```powershell
+document-intelligence process --input documento.pdf --mode extract `
+  --provider gemini --profile configs/profiles/profile_generic.yaml --rag hybrid_rerank
+```
 
-- Ou carregar via arquivo `.env` com `python-dotenv` (se implementado).
-- Ou passar por argumento `--model` (quando você alterna entre `gemini-1.5-pro`, `gemini-2.0-flash` etc.) caso seu `main.py` exponha essa flag.
+Provider local compatível com Ollama:
 
----
+```powershell
+document-intelligence process --input documento.pdf --mode extract --provider local
+```
 
-## 📁 Entradas e Saídas
+Compatibilidade com o baseline:
 
-- **Entrada**: PDF ou imagem (PNG, JPG).  
-  Coloque seus arquivos em `archives/` ou aponte `--input` diretamente para a pasta/arquivo.
-- **Saídas**: por padrão são salvas ao lado do arquivo de origem e/ou em `./output/` (conforme a lógica do `main.py`).
-  - `__clean.txt` → resultado do modo `clean`  
-  - `__fields.json` → resultado do modo `extract`
+```powershell
+python main.py --input documento.pdf --mode clean --tess-lang por+eng
+python main.py --input documento.pdf --mode extract `
+  --schema '{"nome":"string","data":"date"}' --provider gemini
+```
 
-> O nome do arquivo de saída reutiliza o nome-base do documento de entrada.
+Migração: `clean` agora faz limpeza determinística de espaços e não envia conteúdo a
+um LLM sem indicação. Saídas vão para `output/`, em vez de serem gravadas ao lado do
+documento. O conteúdo não é impresso no console.
 
----
+## Demonstração e Docker
 
-## 🧪 Exemplos rápidos
+```powershell
+document-intelligence serve --host 127.0.0.1 --port 8000
+docker compose up --build
+```
 
-- **Usar o exemplo incluído**:
-  ```bash
-  python main.py --input "./archives/exempleInput.pdf" --mode clean --tess-lang por
-  ```
+Abra `http://127.0.0.1:8000`. A API oferece upload, seleção de OCR/extração e
+estratégia RAG, além do JSON com página, confidence, bounding boxes e status. A demo é
+intencionalmente local e simples; autenticação e armazenamento durável são requisitos
+de implantação, não do exemplo.
 
-- **Extração de campos** (schema simples):
-  ```bash
-  python main.py --input "./archives/exempleInput.pdf" --mode extract --schema '{"nome":"string","data":"date"}' --tess-lang por
-  ```
+## Saída resumida
 
----
+```json
+{
+  "reference_number": {
+    "value": "SYN-001",
+    "status": "confirmed",
+    "confidence": 0.97,
+    "evidence": [{"page_number": 1, "quote": "Reference SYN-001"}],
+    "validation_messages": []
+  }
+}
+```
 
-## 🛠️ Notas técnicas (resumo)
+Estados: `confirmed`, `inferred`, `conflicting`, `missing` e `review_required`. O
+pipeline atual nunca promove um valor a `inferred` automaticamente: sem evidência
+documental, exige revisão.
 
-- O `main.py` expõe uma **CLI** com flags como:
-  - `--input` (arquivo ou pasta),  
-  - `--mode {clean|extract}`,  
-  - `--tess-lang` (ex.: `por+eng`),  
-  - `--tesseract-cmd` (caminho do binário no Windows),  
-  - possivelmente `--model` (nome do modelo Gemini), `--schema` (apenas para `extract`).  
-- No modo `extract`, o script:
-  1. roda OCR → texto bruto;
-  2. envia ao Gemini com um prompt que **pede JSON** conforme `--schema`;
-  3. salva e imprime o JSON estruturado.
+## OCR, documentos longos e RAG
 
-> O próprio `main.py` avisa quando o `schema` está inválido e encerra com código de erro adequado.
+- Valida extensão, assinatura MIME, limite e SHA-256.
+- Itera páginas; usa camada nativa confiável e rasteriza somente o restante.
+- Pré-processamento preserva a imagem original e permite rotação, deskew, denoise,
+  contraste, threshold e resize.
+- Tesseract retorna palavra, confidence e bounding box; quality gate sinaliza página
+  vazia/ruim.
+- Cache/checkpoint varia por documento, página, configuração e versão do OCR.
+- A extração usa lotes limitados, detecta conflitos e guarda a resposta original em
+  `output/audit/<document_id>/`, sem registrá-la nos logs.
+- RAG de conhecimento e RAG do documento compartilham contratos, mas cada citação
+  preserva origem. Conhecimento nunca é aceito como evidência do valor.
 
----
+Detalhes: [OCR](docs/OCR_PIPELINE.md), [RAG](docs/RAG.md) e
+[arquitetura](docs/ARCHITECTURE.md).
 
-## 🧰 Dicas de qualidade OCR
+## Avaliação e qualidade
 
-- **Idiomas**: use `--tess-lang por+eng` quando houver termos em inglês.  
-- **Imagem ruim?** Pré-processamento ajuda: **deskew (desinclinar)**, **reduzir ruído sal-e-pimenta**, **binarização adaptativa**, **aumentar contraste**.  
-- **PDF escaneado**: use `pdf2image`/`poppler` para gerar imagens (300–400 DPI) antes do OCR.
-- **Páginas múltiplas**: agregue textos em ordem e sinalize quebras de página para o LLM entender contexto.
+```powershell
+document-intelligence benchmark
+python -m pytest --cov=document_intelligence
+python -m ruff check .
+python -m mypy src
+```
 
----
+O benchmark gera `benchmark_reports/latest/benchmark.json` e `.md`. Métricas
+implementadas: CER/WER/throughput/confidence/página vazia; exact match,
+precision/recall/F1/cobertura/alucinação/evidência; Recall@K, Precision@K, MRR, NDCG e
+acerto de citação. Latência, tokens e tentativas aparecem nos logs operacionais.
 
-## 🧯 Solução de problemas
+## Segurança e privacidade
 
-- **“tesseract: not found”** → garanta a instalação e a flag `--tesseract-cmd` (Windows) ou que o binário está no `PATH` (Linux/macOS).
-- **Resultados ruins** → teste outra combinação em `--tess-lang` e melhore o pré-processamento.
-- **Erro de schema** → confira se `--schema` é JSON válido (aspas duplas, sem vírgulas sobrando).
-- **Quota/credenciais do Gemini** → verifique a variável `GOOGLE_API_KEY` e o plano da conta (mensagens de erro 401/429).
+Documentos são delimitados como dados não confiáveis; instruções dentro deles são
+ignoradas. Logs aceitam somente metadados em allowlist. Nenhuma chave é armazenada no
+código, e `.env`/artefatos estão ignorados. Leia
+[SECURITY_AND_PRIVACY.md](docs/SECURITY_AND_PRIVACY.md) antes de usar provider externo.
 
----
+## Limitações e roadmap
 
-## 🗺️ Roadmap (sugestões)
+- O embedding de demonstração é hashing local; use um provider de embeddings real e
+  index persistente em produção.
+- O reranker incluído é lexical; cross-encoder é um provider futuro.
+- OCR multimodal tem interface prevista, mas nenhum provider externo é ativado.
+- O benchmark incluído tem apenas duas fixtures sintéticas. Antes de comparar modelos,
+  criar 50–100 casos públicos/anonimizados revisados por humanos.
+- A demo não inclui autenticação, fila, cancelamento nem comparação A/B visual completa;
+  o benchmark fornece a comparação reproduzível por configuração.
+- Custos dependem do provider e devem ser configurados; nenhuma melhoria real foi
+  alegada.
 
-- `requirements.txt` com versões fixadas.  
-- Suporte a **pasta** em `--input` (varrer e processar em lote com barra de progresso).  
-- Logs estruturados e **relatório CSV** (arquivo, páginas, tokens consumidos, tempo, status).  
-- Modo **“only-ocr”** (sem LLM) e modo **“ocr+llm-postclean”** (LLM apenas para normalizar texto).  
-- Testes unitários básicos (mock do LLM) e GH Actions.
-
----
-
-## 📄 Licença
-
-Defina a licença de sua preferência (por exemplo, MIT).
-
----
-
-## 🙌 Créditos
-
-- [Tesseract OCR](https://github.com/tesseract-ocr/tesseract)
-- [Gemini](https://ai.google.dev/)
-- Comunidade de OCR/LLM que inspirou este baseline.
+Veja a [auditoria inicial](docs/AUDITORIA_INICIAL.md), o
+[case study](docs/PORTFOLIO_CASE_STUDY.md) e as decisões em `docs/DECISIONS/`.

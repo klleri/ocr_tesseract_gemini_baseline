@@ -1,0 +1,8 @@
+profile_name: profile_certificates
+profile_version: "1.0"
+schema_path: schemas/certificates.json
+prompt_version: generic-extraction-v1
+validator_modules: []
+rag:
+  enabled: true
+  knowledge_domain: certificates

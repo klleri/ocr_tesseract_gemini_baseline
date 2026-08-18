@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "generic_document/1.0",
+  "title": "Generic document metadata",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "title": {"type": ["string", "null"], "description": "Title printed in the document"},
+    "document_date": {"type": ["string", "null"], "format": "date"},
+    "reference_number": {"type": ["string", "null"]}
+  },
+  "required": ["title", "document_date", "reference_number"]
+}

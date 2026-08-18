@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "invoices/1.0",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "invoice_number": {"type": ["string", "null"]},
+    "issue_date": {"type": ["string", "null"], "format": "date"},
+    "total": {"type": ["number", "null"]}
+  },
+  "required": ["invoice_number", "issue_date", "total"]
+}

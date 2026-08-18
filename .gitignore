@@ -7,6 +7,14 @@ venv/
 # OCR outputs / artefatos
 output/
 archives/
+.cache/
+.checkpoints/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+benchmark_reports/
 *.pdf
 *.png
 *.jpg

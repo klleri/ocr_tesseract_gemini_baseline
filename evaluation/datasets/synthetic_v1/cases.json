@@ -1,0 +1,40 @@
+{
+  "name": "synthetic_v1",
+  "data_classification": "synthetic",
+  "description": "Tiny engineering fixture; expand with 50-100 human-reviewed public/anonymous cases.",
+  "cases": [
+    {
+      "id": "synthetic_notice_001",
+      "ocr_reference": "PUBLIC NOTICE 2026-04 Reference SYN-001",
+      "ocr_prediction": "PUBLIC NOTICE 2026-04 Reference SYN-001",
+      "expected_fields": {"title": "PUBLIC NOTICE", "document_date": "2026-04-01", "reference_number": "SYN-001"},
+      "predicted_fields": {"title": "PUBLIC NOTICE", "document_date": "2026-04-01", "reference_number": "SYN-001"},
+      "evidence_present": {"title": true, "document_date": true, "reference_number": true},
+      "expected_chunks": ["notice-title", "notice-ref"],
+      "query": "public notice reference",
+      "retrieval_corpus": {
+        "notice-title": "PUBLIC NOTICE issued for synthetic evaluation",
+        "notice-ref": "Reference number SYN-001",
+        "noise": "meeting agenda and attendees"
+      },
+      "ranked_chunks": ["notice-title", "noise", "notice-ref"],
+      "k": 3
+    },
+    {
+      "id": "synthetic_memo_002",
+      "ocr_reference": "SYNTHETIC MEMO Reference DEMO-002",
+      "ocr_prediction": "SYNTHETIC MEM0 Reference DEMO-002",
+      "expected_fields": {"title": "SYNTHETIC MEMO", "document_date": null, "reference_number": "DEMO-002"},
+      "predicted_fields": {"title": "SYNTHETIC MEM0", "document_date": null, "reference_number": "DEMO-002"},
+      "evidence_present": {"title": true, "reference_number": true},
+      "expected_chunks": ["memo-ref"],
+      "query": "synthetic memo reference",
+      "retrieval_corpus": {
+        "memo-ref": "SYNTHETIC MEMO Reference DEMO-002",
+        "noise": "unrelated weather bulletin"
+      },
+      "ranked_chunks": ["memo-ref", "noise"],
+      "k": 2
+    }
+  ]
+}

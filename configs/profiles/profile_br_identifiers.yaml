@@ -1,0 +1,11 @@
+profile_name: profile_br_identifiers
+profile_version: "1.0"
+schema_path: schemas/br_identifiers.json
+prompt_version: generic-extraction-v1
+validator_modules:
+  - validators.br_identifiers.plugin
+llm:
+  provider: disabled
+rag:
+  enabled: false
+  knowledge_domain: br_identifiers

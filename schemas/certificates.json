@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "certificates/1.0",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "title": {"type": ["string", "null"]},
+    "issue_date": {"type": ["string", "null"], "format": "date"},
+    "certificate_number": {"type": ["string", "null"]}
+  },
+  "required": ["title", "issue_date", "certificate_number"]
+}

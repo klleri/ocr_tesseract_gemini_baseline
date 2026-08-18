@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "legal_documents/1.0",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "title": {"type": ["string", "null"]},
+    "document_date": {"type": ["string", "null"], "format": "date"},
+    "case_reference": {"type": ["string", "null"]}
+  },
+  "required": ["title", "document_date", "case_reference"]
+}

@@ -1,0 +1,8 @@
+profile_name: profile_legal_documents
+profile_version: "1.0"
+schema_path: schemas/legal_documents.json
+prompt_version: generic-extraction-v1
+validator_modules: []
+rag:
+  enabled: true
+  knowledge_domain: legal_documents
